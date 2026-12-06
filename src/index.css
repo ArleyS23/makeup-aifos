@@ -1,0 +1,13 @@
+/* LSPM1623@22 */
+@import "tailwindcss";
+
+@theme {
+  --color-aifos-50: #faf5ff;
+  --color-aifos-100: #f3e8ff;
+  --color-aifos-500: #a855f7;
+  --color-aifos-600: #8b14d9;
+  --color-aifos-700: #7e22ce;
+  --color-aifos-800: #6b21a8;
+  --color-aifos-dark: #4c1d95;
+  --color-pattern-base: #faf9ff;
+}
