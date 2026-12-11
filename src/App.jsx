@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Camera,
   CreditCard,
+  MessageCircle,
   Minus,
   PackageOpen,
   Plus,
@@ -298,21 +299,26 @@ function Storefront() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${itemCount > 0 ? ' has-floating-cart' : ''}`}>
       <header className="site-header">
         <div className="header-inner">
           <a className="brand" href="#" aria-label="Makeup Aifos inicio">
             <img className="brand-logo" src="/logo.png?v=2" alt="Logo Makeup aifos" />
             <span><strong>Makeup <i>aifos</i></strong><small>Cuidado Facial <b>&</b> Skincare</small></span>
           </a>
-          <nav className="desktop-nav" aria-label="Navegación principal">
-            <a href="#catalogo">Catálogo</a>
-            <a href="#favoritos">Favoritos</a>
-            <a href="https://instagram.com/makeup_aifos" target="_blank" rel="noreferrer"><Camera size={16} /> @makeup_aifos</a>
-          </nav>
-          <button className="header-cart" onClick={() => setIsCartOpen(true)} aria-label={`Abrir pedido, ${itemCount} artículos`}>
-            <ShoppingBag size={20} /><span>{itemCount}</span>
-          </button>
+          <div className="header-actions">
+            <a className="instagram-pill" href="https://instagram.com/makeup_aifos" target="_blank" rel="noopener noreferrer" aria-label="Visita nuestro Instagram @makeup_aifos">
+              <svg className="instagram-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="2" />
+                <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
+                <circle cx="17.5" cy="6.8" r="1.2" fill="currentColor" />
+              </svg>
+              <span className="instagram-label">@makeup_aifos</span>
+            </a>
+            <button className="header-cart" onClick={() => setIsCartOpen(true)} aria-label={`Abrir pedido, ${itemCount} artículos`}>
+              <ShoppingBag size={20} /><span>{itemCount}</span>
+            </button>
+          </div>
         </div>
       </header>
       {databaseError && <div className="database-notice" role="alert">{databaseError}</div>}
@@ -321,11 +327,6 @@ function Storefront() {
         <section className="hero-band">
           <div className="hero-section">
             <div className="hero-copy">
-              <div className="welcome-info">
-                <a href="https://instagram.com/makeup_aifos" target="_blank" rel="noreferrer"><Camera size={14} /> @makeup_aifos</a>
-                <span><CreditCard size={14} /> Nequi</span>
-                <span><Banknote size={14} /> Efectivo</span>
-              </div>
               <span className="eyebrow"><Sparkles size={14} /> Tu ritual, tu momento</span>
               <h1>Tu piel merece<br /><em>sentirse increíble.</em></h1>
               <p>Descubre productos seleccionados para consentir tu piel todos los días.</p>
@@ -366,9 +367,42 @@ function Storefront() {
       </main>
 
       <footer className="site-footer">
-        <div><a className="brand" href="#"><img className="brand-logo" src="/logo.png?v=2" alt="Logo Makeup aifos" /><span><strong>Makeup <i>aifos</i></strong><small>Cuidado Facial & Skincare</small></span></a><p>Pequeños rituales, grandes cambios.</p></div>
-        <div className="footer-links"><a href="https://instagram.com/makeup_aifos" target="_blank" rel="noreferrer"><Camera size={17} /> @makeup_aifos</a><a href="https://wa.me/573135960228" target="_blank" rel="noreferrer">Pedidos por WhatsApp <ArrowRight size={16} /></a></div>
+        <div className="footer-column footer-brand-column">
+          <a className="brand" href="/" aria-label="Makeup Aifos inicio">
+            <img className="brand-logo" src="/logo.png?v=2" alt="Logo Makeup aifos" />
+            <span><strong>Makeup <i>aifos</i></strong><small>Cuidado Facial & Skincare</small></span>
+          </a>
+          <p>Pequeños rituales, grandes cambios. Cuidado facial para acompañarte todos los días.</p>
+          <a className="footer-social-link" href="https://instagram.com/makeup_aifos" target="_blank" rel="noreferrer"><Camera size={17} /> @makeup_aifos</a>
+        </div>
+        <div className="footer-column">
+          <h2>Métodos de pago</h2>
+          <div className="payment-badges">
+            <span><CreditCard size={16} /> Nequi</span>
+            <span><CreditCard size={16} /> Daviplata</span>
+            <span><Banknote size={16} /> Efectivo</span>
+          </div>
+          <p>Efectivo disponible para entregas locales contra entrega.</p>
+        </div>
+        <div className="footer-column">
+          <h2>Horarios y cobertura</h2>
+          <p><strong>Lunes a sábado</strong><br />9:00 a. m. – 7:00 p. m.</p>
+          <p>Envíos nacionales y entregas locales.</p>
+          <a className="footer-social-link" href="https://wa.me/573135960228" target="_blank" rel="noreferrer">Pedidos por WhatsApp <ArrowRight size={16} /></a>
+        </div>
+        <div className="footer-bottom">© {new Date().getFullYear()} Makeup Aifos · Cuidado Facial & Skincare</div>
       </footer>
+
+      <a
+        className="floating-whatsapp"
+        href={`https://wa.me/573135960228?text=${encodeURIComponent('Hola Makeup Aifos, tengo una consulta sobre un producto')}`}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Escríbenos por WhatsApp"
+        title="Escríbenos por WhatsApp"
+      >
+        <MessageCircle size={23} strokeWidth={2.2} />
+      </a>
 
       {itemCount > 0 && <button className="floating-cart" onClick={() => setIsCartOpen(true)}><ShoppingBag size={20} /><span>Mi pedido · {itemCount} {itemCount === 1 ? 'artículo' : 'artículos'}</span><b>{formatPrice(total)}</b></button>}
 
