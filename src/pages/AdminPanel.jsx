@@ -575,7 +575,21 @@ function AdminPanel() {
                   <span><b>Pago:</b> {order.metodo_pago}</span>
                 </div>
                 <ul className="admin-panel-order-items">
-                  {(order.items || []).map((item) => <li key={`${order.id}-${item.producto_id}`}><span>{item.cantidad} × {item.nombre}{item.marca ? ` · ${item.marca}` : ''}</span><strong>{formatPrice(item.subtotal)}</strong></li>)}
+                  {(order.items || []).map((item, index) => {
+                    const nombre = item.nombre || item.name || 'Producto'
+                    const cantidad = Number(item.cantidad || item.qty || 1)
+                    const productId = item.id ?? item.producto_id
+                    const catalogProduct = products.find((product) => String(product.id) === String(productId))
+                    const savedPrice = Number(item.precio ?? item.price ?? item.precio_unitario ?? 0)
+                    const precio = savedPrice || Number(catalogProduct?.price || 0)
+
+                    return (
+                      <li key={`${order.id}-${productId || index}`}>
+                        <span>{cantidad} × {nombre}</span>
+                        <strong>{formatPrice(cantidad * precio)}</strong>
+                      </li>
+                    )
+                  })}
                 </ul>
                 <div className="admin-panel-order-footer">
                   <span className={`admin-panel-status status-${order.estado}`}>{displayStatus(order.estado)}</span>

@@ -20,10 +20,18 @@ import {
 import './App.css'
 import { isSupabaseConfigured, supabase } from './lib/supabase.js'
 import { categories, fromDatabaseProduct } from './lib/catalog.js'
+import colombia from './data/colombia.js'
 
 const AdminPanel = lazy(() => import('./pages/AdminPanel.jsx'))
 
 const formatPrice = (value) => `$${value.toLocaleString('es-CO')}`
+const departmentOptions = [
+  'Cundinamarca',
+  'Bogotá D.C.',
+  ...Object.keys(colombia)
+    .filter((department) => !['Cundinamarca', 'Bogotá D.C.'].includes(department))
+    .sort((left, right) => left.localeCompare(right, 'es')),
+]
 function ProductVisual({ type, imageUrl }) {
   if (imageUrl) {
     return <div className="product-visual custom-product-visual"><img src={imageUrl} alt="" /></div>
@@ -165,7 +173,7 @@ function Storefront() {
   const [cart, setCart] = useState([])
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState(null)
-  const [customer, setCustomer] = useState({ name: '', phone: '', city: '', address: '', payment: 'Nequi' })
+  const [customer, setCustomer] = useState({ name: '', phone: '', department: '', municipality: '', address: '', payment: 'Nequi' })
   const [heroImage, setHeroImage] = useState('')
   const [orderSubmitting, setOrderSubmitting] = useState(false)
   const [orderError, setOrderError] = useState('')
@@ -221,6 +229,7 @@ function Storefront() {
 
   const itemCount = cart.reduce((total, item) => total + item.quantity, 0)
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const deliveryCity = `${customer.municipality}, ${customer.department}`
   const hasUnavailableCartItems = cart.some((item) => {
     const currentProduct = catalog.find((product) => product.id === item.id)
     return !currentProduct || item.quantity > currentProduct.stock
@@ -255,8 +264,8 @@ function Storefront() {
       setOrderError('No se pudo registrar el pedido: la tienda no está conectada con Supabase.')
       return
     }
-    if (!customer.name.trim() || !customer.phone.trim() || !customer.city.trim() || !customer.address.trim()) {
-      setOrderError('Completa tu nombre, teléfono, ciudad y dirección para continuar.')
+    if (!customer.name.trim() || !customer.phone.trim() || !customer.department || !customer.municipality || !customer.address.trim()) {
+      setOrderError('Completa tu nombre, teléfono, departamento, municipio y dirección para continuar.')
       return
     }
 
@@ -268,15 +277,21 @@ function Storefront() {
       const { data: orderId, error: orderError } = await supabase.rpc('procesar_venta_web', {
         p_cliente_nombre: customer.name.trim(),
         p_cliente_telefono: customer.phone.trim(),
-        p_cliente_ciudad: customer.city.trim(),
+        p_cliente_ciudad: deliveryCity,
         p_cliente_direccion: customer.address.trim(),
         p_metodo_pago: customer.payment,
-        p_items: cart.map((item) => ({ producto_id: String(item.id), cantidad: item.quantity })),
+        p_items: cart.map((item) => ({
+          id: item.id,
+          producto_id: String(item.id),
+          nombre: item.name || item.nombre,
+          cantidad: item.quantity || item.qty || item.cantidad,
+          precio: item.price || item.precio,
+        })),
         p_total: total,
       })
       if (orderError) throw orderError
 
-      const message = `Hola Makeup Aifos ✨\n\nPedido #${orderId}:\n${itemLines}\n\nTotal: ${formatPrice(total)}\nNombre: ${customer.name}\nTeléfono: ${customer.phone}\nCiudad: ${customer.city}\nDirección: ${customer.address}\nMétodo de pago: ${customer.payment}`
+      const message = `Hola Makeup Aifos ✨\n\nPedido #${orderId}:\n${itemLines}\n\nTotal: ${formatPrice(total)}\nNombre: ${customer.name}\nTeléfono: ${customer.phone}\nCiudad: ${deliveryCity}\nDirección: ${customer.address}\nMétodo de pago: ${customer.payment}`
       const whatsappUrl = `https://wa.me/573135960228?text=${encodeURIComponent(message)}`
       try {
         await refreshProducts()
@@ -407,7 +422,7 @@ function Storefront() {
       {itemCount > 0 && <button className="floating-cart" onClick={() => setIsCartOpen(true)}><ShoppingBag size={20} /><span>Mi pedido · {itemCount} {itemCount === 1 ? 'artículo' : 'artículos'}</span><b>{formatPrice(total)}</b></button>}
 
       {selectedProduct && <ProductDetailsModal product={selectedProduct} onClose={() => setSelectedProduct(null)} onAdd={(product) => { addToCart(product); setIsCartOpen(true) }} />}
-      {isCartOpen && <div className="modal-backdrop cart-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setIsCartOpen(false)}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Tu pedido"><div className="drawer-heading"><div className="drawer-brand"><img className="brand-logo drawer-order-logo w-11 h-11 rounded-full object-contain shrink-0 border border-purple-200" style={{ width: '44px', height: '44px', minWidth: '44px' }} src="/logo.png?v=2" alt="Logo Makeup aifos" /><div className="drawer-title"><span className="drawer-eyebrow">MAKEUP AIFOS</span><h2>Tu pedido <span>({itemCount})</span></h2></div></div><button className="modal-close drawer-close shrink-0" onClick={() => setIsCartOpen(false)} aria-label="Cerrar"><X size={20} /></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <CartItem key={item.id} item={item} maxStock={catalog.find((product) => product.id === item.id)?.stock || 0} onChange={changeQuantity} />)}</div>{hasUnavailableCartItems && <p className="stock-warning">Algunas cantidades superan el stock actual. Ajusta tu pedido antes de continuar.</p>}<div className="checkout-form"><h3>Datos de entrega</h3>{orderError && <p className="admin-panel-error" role="alert">{orderError}</p>}<label>Nombre<input required autoComplete="name" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} placeholder="¿Cómo te llamas?" /></label><label>Teléfono<input required type="tel" autoComplete="tel" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} placeholder="Tu número de contacto" /></label><label>Ciudad / Municipio<input required autoComplete="address-level2" value={customer.city} onChange={(event) => setCustomer({ ...customer, city: event.target.value })} placeholder="Ej. Bogotá" /></label><label>Dirección<input required autoComplete="street-address" value={customer.address} onChange={(event) => setCustomer({ ...customer, address: event.target.value })} placeholder="Dirección de entrega" /></label><label>Método de pago<select value={customer.payment} onChange={(event) => setCustomer({ ...customer, payment: event.target.value })}><option value="Nequi">Nequi · 313 596 0228</option><option value="Efectivo">Efectivo contraentrega</option></select></label></div><div className="cart-total"><span>Total a pagar</span><strong>{formatPrice(total)}</strong></div><button className="whatsapp-button" disabled={hasUnavailableCartItems || orderSubmitting} onClick={openWhatsApp}>{orderSubmitting ? 'Registrando pedido...' : 'Hacer Pedido por WhatsApp'} <ArrowRight size={18} /></button><p className="whatsapp-note">Te llevaremos a WhatsApp para confirmar tu pedido.</p></> : <div className="empty-cart"><PackageOpen size={42} /><h3>Tu pedido está vacío</h3><p>Agrega tus favoritos y empieza tu ritual.</p><button className="add-button" onClick={() => setIsCartOpen(false)}>Ver catálogo <ArrowRight size={16} /></button></div>}</aside></div>}
+      {isCartOpen && <div className="modal-backdrop cart-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setIsCartOpen(false)}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Tu pedido"><div className="drawer-heading"><div className="drawer-brand"><img className="brand-logo drawer-order-logo w-11 h-11 rounded-full object-contain shrink-0 border border-purple-200" style={{ width: '44px', height: '44px', minWidth: '44px' }} src="/logo.png?v=2" alt="Logo Makeup aifos" /><div className="drawer-title"><span className="drawer-eyebrow">MAKEUP AIFOS</span><h2>Tu pedido <span>({itemCount})</span></h2></div></div><button className="modal-close drawer-close shrink-0" onClick={() => setIsCartOpen(false)} aria-label="Cerrar"><X size={20} /></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <CartItem key={item.id} item={item} maxStock={catalog.find((product) => product.id === item.id)?.stock || 0} onChange={changeQuantity} />)}</div>{hasUnavailableCartItems && <p className="stock-warning">Algunas cantidades superan el stock actual. Ajusta tu pedido antes de continuar.</p>}<div className="checkout-form"><h3>Datos de entrega</h3>{orderError && <p className="admin-panel-error" role="alert">{orderError}</p>}<label>Nombre<input required autoComplete="name" value={customer.name} onChange={(event) => setCustomer({ ...customer, name: event.target.value })} placeholder="¿Cómo te llamas?" /></label><label>Teléfono<input required type="tel" autoComplete="tel" value={customer.phone} onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} placeholder="Tu número de contacto" /></label><label>Departamento<select required autoComplete="address-level1" value={customer.department} onChange={(event) => setCustomer({ ...customer, department: event.target.value, municipality: '' })}><option value="">Selecciona un departamento</option>{departmentOptions.map((department) => <option value={department} key={department}>{department}</option>)}</select></label><label>Municipio / Ciudad<select required autoComplete="address-level2" disabled={!customer.department} value={customer.municipality} onChange={(event) => setCustomer({ ...customer, municipality: event.target.value })}><option value="">Selecciona un municipio</option>{(colombia[customer.department] || []).map((municipality) => <option value={municipality} key={municipality}>{municipality}</option>)}</select></label><label>Dirección<input required autoComplete="street-address" value={customer.address} onChange={(event) => setCustomer({ ...customer, address: event.target.value })} placeholder="Dirección de entrega" /></label><label>Método de pago<select value={customer.payment} onChange={(event) => setCustomer({ ...customer, payment: event.target.value })}><option value="Nequi">Nequi · 313 596 0228</option><option value="Efectivo">Efectivo contraentrega</option></select></label></div><div className="cart-total"><span>Total a pagar</span><strong>{formatPrice(total)}</strong></div><button className="whatsapp-button" disabled={hasUnavailableCartItems || orderSubmitting} onClick={openWhatsApp}>{orderSubmitting ? 'Registrando pedido...' : 'Hacer Pedido por WhatsApp'} <ArrowRight size={18} /></button><p className="whatsapp-note">Te llevaremos a WhatsApp para confirmar tu pedido.</p></> : <div className="empty-cart"><PackageOpen size={42} /><h3>Tu pedido está vacío</h3><p>Agrega tus favoritos y empieza tu ritual.</p><button className="add-button" onClick={() => setIsCartOpen(false)}>Ver catálogo <ArrowRight size={16} /></button></div>}</aside></div>}
     </div>
   )
 }
