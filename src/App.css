@@ -1249,6 +1249,52 @@ em { color: var(--purple); font-style: italic; }
 .movement-salida { background: #fdebed; color: #a93240; }
 .movement-positive { color: #287544; }
 .movement-negative { color: #a93240; }
+.admin-panel-top-products {
+  margin-top: 20px;
+  padding: 17px;
+  border: 1px solid #eadcf6;
+  border-radius: 15px;
+  background: #fcfaff;
+}
+.admin-panel-top-products h2 {
+  margin: 0 0 11px;
+  color: #482166;
+  font-family: inherit;
+  font-size: 16px;
+}
+.admin-panel-top-products ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-panel-top-products li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #f0e9f5;
+  color: #604d6a;
+  font-size: 13px;
+}
+.admin-panel-top-products li > span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.admin-panel-top-products li b {
+  overflow-wrap: anywhere;
+  color: #3d1c55;
+}
+.admin-panel-top-products li small {
+  color: #806b8c;
+  font-size: 11px;
+}
+.admin-panel-top-products li > strong {
+  flex: 0 0 auto;
+  color: #6d218e;
+  white-space: nowrap;
+}
 
 @media (max-width: 760px) {
   .admin-panel-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

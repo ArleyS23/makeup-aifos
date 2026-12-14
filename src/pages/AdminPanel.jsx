@@ -288,6 +288,44 @@ function AdminPanel() {
     }
   }, [orders, products])
 
+  const topSellingProducts = useMemo(() => {
+    const salesByProduct = new Map()
+    const nonCancelledOrders = orders.filter((order) => order.estado !== 'cancelado')
+
+    for (const order of nonCancelledOrders) {
+      const items = Array.isArray(order.items) ? order.items : []
+      for (const item of items) {
+        const productId = item.id ?? item.producto_id
+        const catalogProduct = products.find((product) => String(product.id) === String(productId))
+        const name = item.nombre || item.name || catalogProduct?.name || 'Producto'
+        const quantity = Number(item.cantidad || item.qty || 1)
+        if (!Number.isFinite(quantity) || quantity <= 0) continue
+
+        const savedPrice = Number(item.precio ?? item.price ?? item.precio_unitario ?? 0)
+        const unitPrice = savedPrice || Number(catalogProduct?.price || 0)
+        const savedSubtotal = item.subtotal == null ? 0 : Number(item.subtotal)
+        const revenue = Number.isFinite(savedSubtotal) && savedSubtotal > 0
+          ? savedSubtotal
+          : quantity * unitPrice
+        const key = productId == null ? name.toLocaleLowerCase('es') : String(productId)
+        const current = salesByProduct.get(key) || { name, quantity: 0, revenue: 0 }
+
+        salesByProduct.set(key, {
+          key,
+          name: current.name === 'Producto' ? name : current.name,
+          quantity: current.quantity + quantity,
+          revenue: current.revenue + revenue,
+        })
+      }
+    }
+
+    return [...salesByProduct.values()].sort((left, right) => (
+      right.quantity - left.quantity
+      || right.revenue - left.revenue
+      || left.name.localeCompare(right.name, 'es')
+    ))
+  }, [orders, products])
+
   const filteredMovements = useMemo(() => movements.filter((movement) => {
     if (movementFilter === 'entradas') return ['entrada', 'devolucion', 'creacion'].includes(movement.tipo)
     if (movementFilter === 'ventas') return movement.tipo === 'venta'
@@ -446,13 +484,25 @@ function AdminPanel() {
     setBusy(true)
     setError('')
     try {
+      const orderItems = items.map((item) => {
+        const product = products.find((entry) => String(entry.id) === String(item.product.id))
+        if (!product) throw new Error(`No se encontró el producto ${item.product.name} en el inventario.`)
+
+        return {
+          id: product.id,
+          producto_id: String(product.id),
+          nombre: product.name,
+          cantidad: Number(item.quantity),
+          precio: Number(product.price),
+        }
+      })
       const { error: saleError } = await supabase.rpc('procesar_venta_manual', {
         p_cliente_nombre: customer.name.trim(),
         p_cliente_telefono: customer.phone.trim(),
         p_cliente_ciudad: customer.city.trim(),
         p_cliente_direccion: customer.address.trim(),
         p_metodo_pago: customer.payment,
-        p_items: items.map(({ product, quantity }) => ({ producto_id: String(product.id), cantidad: quantity })),
+        p_items: orderItems,
         p_total: total,
       })
       if (saleError) throw saleError
@@ -552,6 +602,17 @@ function AdminPanel() {
               ? <ul>{statistics.lowStock.map((product) => <li key={product.id}><span>{product.name}</span><strong>{product.stock} unidades</strong></li>)}</ul>
               : <p>No hay productos con stock bajo.</p>}
           </div>
+          <div className="admin-panel-top-products">
+            <h2>Productos más vendidos</h2>
+            {topSellingProducts.length
+              ? <ol>{topSellingProducts.map((product, index) => (
+                <li key={product.key}>
+                  <span><b>{index + 1}. {product.name}</b><small>{product.quantity} {product.quantity === 1 ? 'unidad vendida' : 'unidades vendidas'}</small></span>
+                  <strong>{formatPrice(product.revenue)}</strong>
+                </li>
+              ))}</ol>
+              : <p>Aún no hay ventas registradas.</p>}
+          </div>
         </section>
       )}
 
@@ -576,17 +637,17 @@ function AdminPanel() {
                 </div>
                 <ul className="admin-panel-order-items">
                   {(order.items || []).map((item, index) => {
-                    const nombre = item.nombre || item.name || 'Producto'
-                    const cantidad = Number(item.cantidad || item.qty || 1)
                     const productId = item.id ?? item.producto_id
-                    const catalogProduct = products.find((product) => String(product.id) === String(productId))
+                    const prodEncontrado = products.find((product) => String(product.id) === String(productId))
+                    const nombreProducto = item.nombre || item.name || prodEncontrado?.name || 'Producto'
+                    const cantidad = Number(item.cantidad || item.qty || 1)
                     const savedPrice = Number(item.precio ?? item.price ?? item.precio_unitario ?? 0)
-                    const precio = savedPrice || Number(catalogProduct?.price || 0)
+                    const precioUnitario = savedPrice || Number(prodEncontrado?.price || 0)
 
                     return (
                       <li key={`${order.id}-${productId || index}`}>
-                        <span>{cantidad} × {nombre}</span>
-                        <strong>{formatPrice(cantidad * precio)}</strong>
+                        <span>{cantidad} × {nombreProducto}</span>
+                        <strong>{formatPrice(cantidad * precioUnitario)}</strong>
                       </li>
                     )
                   })}
