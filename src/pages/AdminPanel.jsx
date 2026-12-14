@@ -611,12 +611,14 @@ function AdminPanel() {
               {filteredProducts.map((product) => (
                 <article className="admin-panel-product" key={product.id}>
                   <div className="admin-panel-product-info">
-                    {product.imageUrl && <img src={product.imageUrl} alt="" />}
-                    <div><strong>{product.name}</strong><span>{product.brand} · {product.category}</span><small>{formatPrice(product.price)} · Stock {product.stock}</small></div>
+                    {product.imageUrl
+                      ? <img src={product.imageUrl} alt="" />
+                      : <div className="admin-panel-product-placeholder" aria-hidden="true"><Package size={18} /></div>}
+                    <div><strong className="admin-panel-product-name">{product.name}</strong><span>{product.brand} · {product.category}</span><small>{formatPrice(product.price)} · Stock {product.stock}</small></div>
                   </div>
                   <div className="admin-panel-row-actions">
-                    <button className="admin-panel-secondary" disabled={busy} onClick={() => { setAdjustmentType('entrada'); setAdjustingProduct(product) }}>Registrar Entrada</button>
-                    <button className="admin-panel-secondary" disabled={busy || product.stock < 1} onClick={() => { setAdjustmentType('salida'); setAdjustingProduct(product) }}>Registrar Salida / Ajuste</button>
+                    <button className="admin-panel-secondary" disabled={busy} onClick={() => { setAdjustmentType('entrada'); setAdjustingProduct(product) }}><span className="admin-panel-action-mobile">+ Entrada</span><span className="admin-panel-action-desktop">Registrar Entrada</span></button>
+                    <button className="admin-panel-secondary" disabled={busy || product.stock < 1} onClick={() => { setAdjustmentType('salida'); setAdjustingProduct(product) }}><span className="admin-panel-action-mobile">- Salida / Ajuste</span><span className="admin-panel-action-desktop">Registrar Salida / Ajuste</span></button>
                     <button className="admin-panel-secondary" disabled={busy} onClick={() => setEditingProduct(product)}>Editar</button>
                     <button className="admin-panel-danger" disabled={busy} onClick={() => deleteProduct(product)}><Trash2 size={15} /> Eliminar</button>
                   </div>
