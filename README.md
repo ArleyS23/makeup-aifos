@@ -18,7 +18,7 @@ If you are developing a production application, we recommend using TypeScript wi
 ## Pedidos, ventas e inventario en Supabase
 
 1. Configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env`.
-2. Ejecuta en orden `supabase/migrations/20261211160000_orders_inventory.sql` y `supabase/migrations/20261211163300_image_storage.sql` en el SQL Editor del proyecto Supabase. Crean las tablas/RPC de pedidos e inventario, el bucket público `imagenes-aifos` y políticas RLS que limitan la carga de imágenes a administradores autorizados.
+2. Ejecuta en orden `supabase/migrations/20261211160000_orders_inventory.sql`, `supabase/migrations/20261211163300_image_storage.sql` y `supabase/migrations/20261213220500_order_item_snapshots.sql` en el SQL Editor del proyecto Supabase. Crean las tablas/RPC de pedidos e inventario, el bucket público `imagenes-aifos`, políticas RLS que limitan la carga de imágenes a administradores autorizados y snapshots de nombre, marca, precio e imagen por producto vendido.
 3. Crea o invita la cuenta administradora en Supabase Auth y autoriza su correo en el allowlist:
 
    ```sql

@@ -8,12 +8,14 @@ import {
   CreditCard,
   MessageCircle,
   Minus,
+  Moon,
   PackageOpen,
   Plus,
   Search,
   ShoppingBag,
   Sparkles,
   Star,
+  Sun,
   Truck,
   X,
 } from 'lucide-react'
@@ -21,6 +23,7 @@ import './App.css'
 import { isSupabaseConfigured, supabase } from './lib/supabase.js'
 import { categories, fromDatabaseProduct } from './lib/catalog.js'
 import colombia from './data/colombia.js'
+import useDarkMode from './hooks/useDarkMode.js'
 
 const AdminPanel = lazy(() => import('./pages/AdminPanel.jsx'))
 
@@ -164,7 +167,7 @@ function CartItem({ item, onChange, maxStock }) {
   )
 }
 
-function Storefront() {
+function Storefront({ darkMode, onToggleDarkMode }) {
   const [catalog, setCatalog] = useState([])
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [databaseError, setDatabaseError] = useState('')
@@ -330,6 +333,9 @@ function Storefront() {
               </svg>
               <span className="instagram-label">@makeup_aifos</span>
             </a>
+            <button className="theme-toggle-button" type="button" onClick={onToggleDarkMode} aria-label={darkMode ? 'Activar modo claro' : 'Activar modo oscuro'} title={darkMode ? 'Activar modo claro' : 'Activar modo oscuro'}>
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <button className="header-cart" onClick={() => setIsCartOpen(true)} aria-label={`Abrir pedido, ${itemCount} artículos`}>
               <ShoppingBag size={20} /><span>{itemCount}</span>
             </button>
@@ -428,9 +434,10 @@ function Storefront() {
 }
 
 function App() {
+  const { darkMode, toggleDarkMode } = useDarkMode()
   return window.location.pathname.replace(/\/+$/, '') === '/admin'
-    ? <Suspense fallback={<main className="admin-panel-screen"><p role="status">Cargando administración…</p></main>}><AdminPanel /></Suspense>
-    : <Storefront />
+    ? <Suspense fallback={<main className="admin-panel-screen"><p role="status">Cargando administración…</p></main>}><AdminPanel darkMode={darkMode} onToggleDarkMode={toggleDarkMode} /></Suspense>
+    : <Storefront darkMode={darkMode} onToggleDarkMode={toggleDarkMode} />
 }
 
 export default App

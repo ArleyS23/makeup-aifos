@@ -5,11 +5,13 @@ import {
   Camera,
   ClipboardList,
   LogOut,
+  Moon,
   Package,
   RotateCcw,
   Search,
   TrendingUp,
   Trash2,
+  Sun,
   X,
 } from 'lucide-react'
 import '../App.css'
@@ -169,7 +171,7 @@ function ManualSaleModal({ products, onClose, onSubmit, saving }) {
   )
 }
 
-function AdminPanel() {
+function AdminPanel({ darkMode, onToggleDarkMode }) {
   const [session, setSession] = useState(null)
   const [checkingSession, setCheckingSession] = useState(isSupabaseConfigured)
   const [email, setEmail] = useState('')
@@ -485,15 +487,17 @@ function AdminPanel() {
     setError('')
     try {
       const orderItems = items.map((item) => {
-        const product = products.find((entry) => String(entry.id) === String(item.product.id))
-        if (!product) throw new Error(`No se encontró el producto ${item.product.name} en el inventario.`)
+        const prod = products.find((entry) => String(entry.id) === String(item.product.id))
+        if (!prod) throw new Error(`No se encontró el producto ${item.product.name} en el inventario.`)
 
         return {
-          id: product.id,
-          producto_id: String(product.id),
-          nombre: product.name,
-          cantidad: Number(item.quantity),
-          precio: Number(product.price),
+          id: prod.id,
+          producto_id: String(prod.id),
+          nombre: prod.name || prod.nombre,
+          marca: prod.brand || prod.marca || '',
+          imagen: prod.imageUrl || prod.imagen || '/logo.png',
+          cantidad: Number(item.quantity ?? item.cantidad),
+          precio: Number(prod.price ?? prod.precio),
         }
       })
       const { error: saleError } = await supabase.rpc('procesar_venta_manual', {
@@ -554,7 +558,12 @@ function AdminPanel() {
     return (
       <main className="admin-panel-screen">
         <form className="admin-panel-login" onSubmit={signIn}>
-          <a className="admin-panel-back" href="/"><ArrowLeft size={16} /> Volver a la tienda</a>
+          <div className="admin-panel-login-topline">
+            <a className="admin-panel-back" href="/"><ArrowLeft size={16} /> Volver a la tienda</a>
+            <button className="theme-toggle-button" type="button" onClick={onToggleDarkMode} aria-label={darkMode ? 'Activar modo claro' : 'Activar modo oscuro'} title={darkMode ? 'Activar modo claro' : 'Activar modo oscuro'}>
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </div>
           <img src="/logo.png" alt="Makeup Aifos" />
           <span className="eyebrow">Área privada</span>
           <h1>Administración</h1>
@@ -578,7 +587,7 @@ function AdminPanel() {
     <main className="admin-panel-screen admin-panel-dashboard">
       <header className="admin-panel-header">
         <a className="admin-panel-brand" href="/"><img src="/logo.png" alt="" /><span>Makeup Aifos <small>Administración</small></span></a>
-        <div><a className="admin-panel-secondary" href="/">Ver tienda</a><button className="admin-panel-secondary" onClick={signOut} disabled={busy}><LogOut size={15} /> Cerrar sesión</button></div>
+        <div><a className="admin-panel-secondary" href="/">Ver tienda</a><button className="admin-panel-secondary theme-toggle-button" type="button" onClick={onToggleDarkMode} aria-label={darkMode ? 'Activar modo claro' : 'Activar modo oscuro'} title={darkMode ? 'Activar modo claro' : 'Activar modo oscuro'}>{darkMode ? <Sun size={18} /> : <Moon size={18} />}</button><button className="admin-panel-secondary" onClick={signOut} disabled={busy}><LogOut size={15} /> Cerrar sesión</button></div>
       </header>
       <nav className="admin-panel-tabs" aria-label="Secciones de administración">
         {tabs.map(({ id, title, Icon }) => <button key={id} className={activeTab === id ? 'active' : ''} onClick={() => setActiveTab(id)}><Icon size={17} />{title}</button>)}
@@ -637,17 +646,38 @@ function AdminPanel() {
                 </div>
                 <ul className="admin-panel-order-items">
                   {(order.items || []).map((item, index) => {
-                    const productId = item.id ?? item.producto_id
+                    const productId = item.id || item.producto_id
                     const prodEncontrado = products.find((product) => String(product.id) === String(productId))
-                    const nombreProducto = item.nombre || item.name || prodEncontrado?.name || 'Producto'
+                    const nombreReal = (item.nombre && item.nombre !== 'Producto' ? item.nombre : null)
+                      || (item.name && item.name !== 'Producto' ? item.name : null)
+                      || prodEncontrado?.name
+                      || prodEncontrado?.nombre
+                      || 'Producto'
+                    const nombreMostrar = nombreReal === 'Producto'
+                      ? (productId ? `Artículo ${productId}` : 'Artículo vendido')
+                      : nombreReal
                     const cantidad = Number(item.cantidad || item.qty || 1)
                     const savedPrice = Number(item.precio ?? item.price ?? item.precio_unitario ?? 0)
-                    const precioUnitario = savedPrice || Number(prodEncontrado?.price || 0)
+                    const precioUnit = savedPrice || Number(prodEncontrado?.price ?? prodEncontrado?.precio ?? 0)
+                    const marcaReal = item.marca || item.brand || prodEncontrado?.brand || prodEncontrado?.marca || ''
+                    const imagenReal = item.imagen || item.image || item.imageUrl
+                      || prodEncontrado?.imageUrl
+                      || prodEncontrado?.imagen
+                      || '/logo.png'
 
                     return (
-                      <li key={`${order.id}-${productId || index}`}>
-                        <span>{cantidad} × {nombreProducto}</span>
-                        <strong>{formatPrice(cantidad * precioUnitario)}</strong>
+                      <li className="admin-panel-order-product" key={`${order.id}-${productId || index}`}>
+                        <img
+                          className="admin-panel-order-product-image w-9 h-9 rounded-lg object-cover bg-white shrink-0"
+                          src={imagenReal}
+                          alt={`Foto de ${nombreMostrar}`}
+                          onError={(event) => { event.currentTarget.src = '/logo.png' }}
+                        />
+                        <span className="admin-panel-order-product-copy">
+                          <b>{nombreMostrar}</b>
+                          <span>({cantidad} × {formatPrice(precioUnit)}){marcaReal ? ` · ${marcaReal}` : ''}</span>
+                        </span>
+                        <strong>{formatPrice(cantidad * precioUnit)}</strong>
                       </li>
                     )
                   })}

@@ -1,6 +1,8 @@
 /* LSPM1623@22 */
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-aifos-50: #faf5ff;
   --color-aifos-100: #f3e8ff;
